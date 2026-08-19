@@ -1067,12 +1067,8 @@ export function App() {
         codexIdentity: projectCodexIdentities[project.id] ?? null,
       });
     }
-    const recentOrder = new Map(recentProjectIds.map((projectId, index) => [projectId, index]));
-    return choices.sort((left, right) => (
-      (recentOrder.get(left.id) ?? recentProjectIds.length)
-      - (recentOrder.get(right.id) ?? recentProjectIds.length)
-    ));
-  }, [hostContext?.projects, projectCodexIdentities, projects, recentProjectIds, text]);
+    return choices;
+  }, [hostContext?.projects, projectCodexIdentities, projects, text]);
   const closeContextMenu = useCallback(() => setContextMenu(null), []);
   const issueReadStorageKey = selectedProjectId
     ? `${ISSUE_READ_KEY_PREFIX}:${taskboardMetadata?.mode ?? "local"}:${selectedProjectId}`

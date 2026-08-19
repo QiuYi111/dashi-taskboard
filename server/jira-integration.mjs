@@ -12,6 +12,8 @@ const JIRA_FIELDS = [
   "duedate",
   "assignee",
   "reporter",
+  "issuetype",
+  "parent",
   "created",
   "updated",
 ];
@@ -118,6 +120,15 @@ function normalizeIssue(issue, config, index = 0) {
     externalId,
     externalKey,
     externalUrl: `${config.baseUrl}/browse/${encodeURIComponent(externalKey)}`,
+    externalIssueType: typeof fields.issuetype?.name === "string"
+      ? fields.issuetype.name.trim().slice(0, 128) || null
+      : null,
+    externalParentKey: typeof fields.parent?.key === "string"
+      ? fields.parent.key.trim().slice(0, 128) || null
+      : null,
+    externalParentSummary: typeof fields.parent?.fields?.summary === "string"
+      ? fields.parent.fields.summary.trim().slice(0, 240) || null
+      : null,
     createdAt: typeof fields.created === "string" ? fields.created : new Date().toISOString(),
     updatedAt: typeof fields.updated === "string" ? fields.updated : new Date().toISOString(),
   };

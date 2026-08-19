@@ -506,6 +506,18 @@ export function TaskCard({
         )}
       </div>
 
+      {task.source === "jira" && (task.externalIssueType || task.externalParentKey) && (
+        <div className="task-card-jira-context">
+          {task.externalIssueType && <span>{task.externalIssueType}</span>}
+          {task.externalParentKey && (
+            <span title={task.externalParentSummary ?? task.externalParentKey}>
+              {text("上级", "Parent")} {task.externalParentKey}
+              {task.externalParentSummary ? ` · ${task.externalParentSummary}` : ""}
+            </span>
+          )}
+        </div>
+      )}
+
       <h3 id={`task-${task.id}-title`}>{task.title}</h3>
 
       {body && <p className="task-card-description">{body}</p>}

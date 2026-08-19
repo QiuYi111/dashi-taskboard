@@ -991,6 +991,17 @@ export function TaskDetail({
           <div className="issue-detail-main">
             <article className="issue-editor" aria-label={text("议题内容", "Issue content")}>
               <div className="issue-editor-content">
+                {currentTask.source === "jira" && (currentTask.externalIssueType || currentTask.externalParentKey) && (
+                  <div className="issue-detail-jira-context">
+                    {currentTask.externalIssueType && <span>{currentTask.externalIssueType}</span>}
+                    {currentTask.externalParentKey && (
+                      <span title={currentTask.externalParentSummary ?? currentTask.externalParentKey}>
+                        {text("上级", "Parent")} {currentTask.externalParentKey}
+                        {currentTask.externalParentSummary ? ` · ${currentTask.externalParentSummary}` : ""}
+                      </span>
+                    )}
+                  </div>
+                )}
                 <textarea
                   ref={titleRef}
                   className="issue-title-input"
