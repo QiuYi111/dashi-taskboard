@@ -441,6 +441,9 @@ export interface Task {
   externalOrigin?: string | null;
   externalKey?: string | null;
   externalUrl: string | null;
+  externalIssueType: string | null;
+  externalParentKey: string | null;
+  externalParentSummary: string | null;
   archivedAt: string | null;
   relations: TaskRelations;
   version: number;

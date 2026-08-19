@@ -12,6 +12,8 @@ const JIRA_FIELDS = [
   "duedate",
   "assignee",
   "reporter",
+  "issuetype",
+  "parent",
   "created",
   "updated",
 ];
@@ -118,6 +120,15 @@ function normalizeIssue(issue, config, index = 0) {
     externalId,
     externalKey,
     externalUrl: `${config.baseUrl}/browse/${encodeURIComponent(externalKey)}`,
+    externalIssueType: typeof fields.issuetype?.name === "string"
+      ? fields.issuetype.name.trim().slice(0, 128) || null
+      : null,
+    externalParentKey: typeof fields.parent?.key === "string"
+      ? fields.parent.key.trim().slice(0, 128) || null
+      : null,
+    externalParentSummary: typeof fields.parent?.fields?.summary === "string"
+      ? fields.parent.fields.summary.trim().slice(0, 240) || null
+      : null,
     createdAt: typeof fields.created === "string" ? fields.created : new Date().toISOString(),
     updatedAt: typeof fields.updated === "string" ? fields.updated : new Date().toISOString(),
   };
@@ -193,6 +204,7 @@ export function createJiraIntegration({ configStore, database, fetch: fetchImple
         response.status >= 500 ? 502 : 409,
         "JIRA_REQUEST_FAILED",
         `Jira 请求失败（HTTP ${response.status}）`,
+        { pathname, upstreamStatus: response.status },
       );
     }
     if (response.status === 204) return null;
@@ -203,7 +215,38 @@ export function createJiraIntegration({ configStore, database, fetch: fetchImple
     }
   }
 
-  async function fetchAssignedIssues(config) {
+  async function fetchAssignedIssuesEnhanced(config) {
+    const issues = [];
+    const seenTokens = new Set();
+    let nextPageToken = null;
+    while (true) {
+      const page = await request(config, "/rest/api/3/search/jql", {
+        method: "POST",
+        body: JSON.stringify({
+          jql: buildJiraJql(config.projects),
+          maxResults: 100,
+          fields: JIRA_FIELDS,
+          ...(nextPageToken ? { nextPageToken } : {}),
+        }),
+      });
+      const pageIssues = Array.isArray(page?.issues) ? page.issues : [];
+      issues.push(...pageIssues);
+      const candidateToken = typeof page?.nextPageToken === "string"
+        ? page.nextPageToken.trim()
+        : "";
+      if (
+        page?.isLast === true
+        || pageIssues.length === 0
+        || !candidateToken
+        || seenTokens.has(candidateToken)
+      ) break;
+      seenTokens.add(candidateToken);
+      nextPageToken = candidateToken;
+    }
+    return issues;
+  }
+
+  async function fetchAssignedIssuesLegacy(config) {
     const issues = [];
     let startAt = 0;
     while (true) {
@@ -222,6 +265,18 @@ export function createJiraIntegration({ configStore, database, fetch: fetchImple
       if (pageIssues.length === 0 || startAt >= Number(page?.total ?? 0)) break;
     }
     return issues;
+  }
+
+  async function fetchAssignedIssues(config) {
+    try {
+      return await fetchAssignedIssuesEnhanced(config);
+    } catch (error) {
+      const upstreamStatus = error instanceof ApiError ? error.details?.upstreamStatus : null;
+      if (error?.code !== "JIRA_REQUEST_FAILED" || ![404, 405].includes(upstreamStatus)) {
+        throw error;
+      }
+      return fetchAssignedIssuesLegacy(config);
+    }
   }
 
   async function fetchOriginId(config) {

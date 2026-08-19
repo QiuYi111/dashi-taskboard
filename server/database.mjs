@@ -253,6 +253,9 @@ function taskFromRow(row) {
     externalOrigin: row.external_origin ?? null,
     externalKey: row.external_key ?? null,
     externalUrl: row.external_url ?? null,
+    externalIssueType: row.external_issue_type ?? null,
+    externalParentKey: row.external_parent_key ?? null,
+    externalParentSummary: row.external_parent_summary ?? null,
     archivedAt: row.archived_at,
     version: row.version,
     createdAt: row.created_at,
@@ -461,6 +464,9 @@ export class TaskboardDatabase {
         external_id TEXT,
         external_key TEXT,
         external_url TEXT,
+        external_issue_type TEXT,
+        external_parent_key TEXT,
+        external_parent_summary TEXT,
         archived_at TEXT,
         version INTEGER NOT NULL DEFAULT 1 CHECK (version > 0),
         created_at TEXT NOT NULL,
@@ -671,6 +677,15 @@ export class TaskboardDatabase {
     }
     if (!migratedTaskColumns.some((column) => column.name === "external_url")) {
       this.database.exec("ALTER TABLE tasks ADD COLUMN external_url TEXT");
+    }
+    if (!migratedTaskColumns.some((column) => column.name === "external_issue_type")) {
+      this.database.exec("ALTER TABLE tasks ADD COLUMN external_issue_type TEXT");
+    }
+    if (!migratedTaskColumns.some((column) => column.name === "external_parent_key")) {
+      this.database.exec("ALTER TABLE tasks ADD COLUMN external_parent_key TEXT");
+    }
+    if (!migratedTaskColumns.some((column) => column.name === "external_parent_summary")) {
+      this.database.exec("ALTER TABLE tasks ADD COLUMN external_parent_summary TEXT");
     }
     this.database.exec(`
       DROP INDEX IF EXISTS tasks_external_source_id;
@@ -1069,6 +1084,7 @@ export class TaskboardDatabase {
           workflow_id, git_branch, worktree_path, worktree_branch,
           start_date, due_date, recurrence_interval, recurrence_unit,
           external_source, external_origin, external_id, external_key, external_url,
+          external_issue_type, external_parent_key, external_parent_summary,
           archived_at, version, created_at, updated_at
         ) VALUES (
           ?, ?, ?, ?, ?, ?, ?, ?,
@@ -1078,6 +1094,7 @@ export class TaskboardDatabase {
           NULL, NULL, NULL, NULL,
           NULL, ?, NULL, NULL,
           'jira', ?, ?, ?, ?,
+          ?, ?, ?,
           NULL, 1, ?, ?
         )
       `);
@@ -1087,6 +1104,7 @@ export class TaskboardDatabase {
           sort_order = ?, creator_type = ?, creator_id = ?, creator_name = ?, creator_avatar_url = ?,
           assignee_type = ?, assignee_id = ?, assignee_name = ?, assignee_avatar_url = ?,
           due_date = ?, external_origin = ?, external_id = ?, external_key = ?, external_url = ?,
+          external_issue_type = ?, external_parent_key = ?, external_parent_summary = ?,
           archived_at = NULL,
           version = version + 1, updated_at = ?
         WHERE id = ?
@@ -1120,6 +1138,9 @@ export class TaskboardDatabase {
             issue.externalId,
             issue.externalKey,
             issue.externalUrl,
+            issue.externalIssueType,
+            issue.externalParentKey,
+            issue.externalParentSummary,
             issue.createdAt,
             issue.updatedAt,
           );
@@ -1146,6 +1167,9 @@ export class TaskboardDatabase {
           || existing.external_id !== issue.externalId
           || existing.external_key !== issue.externalKey
           || existing.external_url !== issue.externalUrl
+          || existing.external_issue_type !== issue.externalIssueType
+          || existing.external_parent_key !== issue.externalParentKey
+          || existing.external_parent_summary !== issue.externalParentSummary
           || existing.archived_at !== null;
         if (!changed) continue;
         updateTask.run(
@@ -1169,6 +1193,9 @@ export class TaskboardDatabase {
           issue.externalId,
           issue.externalKey,
           issue.externalUrl,
+          issue.externalIssueType,
+          issue.externalParentKey,
+          issue.externalParentSummary,
           issue.updatedAt,
           existing.id,
         );

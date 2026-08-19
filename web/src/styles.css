@@ -783,6 +783,10 @@ kbd {
   top: 33px;
   left: -4px;
   width: min(240px, calc(100vw - 24px));
+  max-height: min(70vh, calc(100vh - 56px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
   padding: 5px;
   border: var(--border-hairline) solid var(--border-strong);
   border-radius: 9px;
@@ -2273,6 +2277,35 @@ kbd {
   line-height: 18px;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+}
+
+.task-card-jira-context,
+.issue-detail-jira-context {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-tertiary);
+  font-size: 10px;
+  line-height: 15px;
+}
+
+.task-card-jira-context > span,
+.issue-detail-jira-context > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.task-card-jira-context > span:first-child,
+.issue-detail-jira-context > span:first-child {
+  flex: 0 0 auto;
+}
+
+.issue-detail-jira-context {
+  margin-bottom: 6px;
+  font-size: 11px;
 }
 
 .task-card-description {
